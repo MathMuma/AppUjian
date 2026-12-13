@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daftar Ujian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #17304a;
+    --muted: #5f7081;
+    --bg: #f5f8f7;
+    --line: #e3ebe8;
+    --green: #348a68;
+    --green-dark: #2b7556;
+    --yellow-soft: #fbf0cb;
+    --yellow-ink: #7a5a05;
+    --off: #e9eef1;
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 44px 0 24px; }
+  .sekolah { margin: 0 0 6px; font-weight: 600; font-size: .95rem; color: var(--muted); }
+  h1 {
+    margin: 0; font-size: clamp(1.8rem, 7vw, 2.4rem); line-height: 1.15;
+    font-weight: 800; letter-spacing: -0.02em; text-wrap: balance;
+  }
+  .tahun {
+    display: inline-block; margin: 14px 0 0; padding: 4px 12px;
+    background: var(--yellow-soft); color: var(--yellow-ink);
+    border-radius: 999px; font-size: .85rem; font-weight: 600;
+  }
+  .tahun:empty { display: none; }
+
+  main { padding-bottom: 48px; }
+  .grup { margin-bottom: 14px; }
+
+  /* Kartu jenjang */
+  .kartu {
+    position: relative; display: block; width: 100%; text-align: left;
+    border: 0; border-radius: 22px; padding: 24px 22px; min-height: 108px;
+    overflow: hidden; cursor: pointer; font: inherit; color: var(--ink);
+    transition: transform .35s var(--spring);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kartu:active { transform: scale(.975); }
+  .kartu h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+  .sub { margin: 4px 0 0; font-size: .9rem; font-weight: 500; opacity: .75; }
+  .angka {
+    position: absolute; right: 18px; bottom: -14px;
+    font-size: 5.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em;
+    pointer-events: none; user-select: none;
+  }
+  .panah {
+    position: absolute; top: 18px; right: 18px; width: 30px; height: 30px;
+    border-radius: 50%; background: rgba(255, 255, 255, .7);
+    display: grid; place-items: center;
+    transition: transform .4s var(--spring);
+  }
+  .panah svg { width: 14px; height: 14px; }
+  .open .panah { transform: rotate(180deg); }
+
+  .w0 .kartu { background: #d3e4f7; } .w0 .angka { color: #a9c9ee; }
+  .w1 .kartu { background: #d0ecdd; } .w1 .angka { color: #a1d6bb; }
+  .w2 .kartu { background: #f9e8b3; } .w2 .angka { color: #f0d17a; }
+
+  a:focus-visible, button:focus-visible { outline: 3px solid #2f6db3; outline-offset: 3px; }
+
+  /* Panel daftar mapel */
+  .panel {
+    display: grid; grid-template-rows: 0fr;
+    transition: grid-template-rows .4s ease;
+  }
+  .open .panel { grid-template-rows: 1fr; }
+  .dalam { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s .4s; }
+  .open .dalam { visibility: visible; transition-delay: 0s; }
+
+  ul.daftar { list-style: none; margin: 0; padding: 10px 0 4px; display: grid; gap: 8px; }
+  .item {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 16px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px;
+  }
+  .open:not(.diam) .item {
+    animation: muncul .55s var(--spring) both;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+  @keyframes muncul {
+    from { opacity: 0; transform: translateY(-14px) scale(.95); }
+    to   { opacity: 1; transform: none; }
+  }
+  .item h3 { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.3; }
+  .catatan { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+  .s-buka .catatan { color: var(--green); font-weight: 600; }
+  .s-tutup h3 { color: var(--muted); }
+
+  .btn {
+    flex-shrink: 0; text-decoration: none; text-align: center;
+    font: inherit; font-weight: 700; font-size: .85rem;
+    padding: 9px 16px; border-radius: 999px; border: 0; white-space: nowrap;
+  }
+  a.btn { background: var(--green); color: #fff; }
+  a.btn:hover { background: var(--green-dark); }
+  a.btn:active { transform: scale(.95); }
+  .btn.belum { background: var(--yellow-soft); color: var(--yellow-ink); }
+  .btn.tutup { background: var(--off); color: var(--muted); }
+  a.btn { transition: transform .3s var(--spring), background .15s; }
+
+  .pesan {
+    background: #fff; border: 1px dashed var(--line); border-radius: 16px;
+    padding: 28px 20px; text-align: center; color: var(--muted);
+  }
+  .pesan button.btn { margin-top: 14px; background: #2f6db3; color: #fff; cursor: pointer; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 20px 32px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="sekolah" id="sekolah">SMP Muhammadiyah 5 Yogyakarta</p>
+    <h1 id="judul">Daftar Ujian</h1>
+    <p class="tahun" id="tahun"></p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap" id="isi" aria-live="polite"><div class="pesan">Memuat daftar mapel…</div></div>
+</main>
+
+<footer>Waktu buka mengikuti jam server, bukan jam HP.</footer>
+
+<script>
+  // GANTI dengan URL web app (exec) dari Apps Script kamu
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyZI9xRqPanKVHIXY96cKbzP_z40ZznhCMFUmRuHTfbBNRcwUEvU7rbxvJhq-yFFUXQ2Q/exec';
+
+  let data = null;        // data terakhir dari server
+  let offset = 0;         // selisih jam server dengan jam HP
+  let terbuka;            // jenjang yang sedang terbuka (undefined = belum dipilih, null = ditutup)
+  let terjadwal = false;  // sudah menjadwalkan muat ulang saat waktu buka tiba
+  let terakhirMuat = 0;
+
+  const $ = (id) => document.getElementById(id);
+  const PANAH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+  async function muat() {
+    terjadwal = false;
+    try {
+      const res = await fetch(API_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+      offset = data.sekarang - Date.now();
+      terakhirMuat = Date.now();
+      gambar();
+    } catch (e) {
+      if (!data) tampilkanGalat();
+    }
+  }
+
+  function tampilkanGalat() {
+    const isi = $('isi');
+    isi.textContent = '';
+    const kotak = document.createElement('div');
+    kotak.className = 'pesan';
+    kotak.textContent = 'Daftar mapel belum bisa dimuat. Periksa koneksi internet, lalu muat ulang.';
+    const tombol = document.createElement('button');
+    tombol.className = 'btn';
+    tombol.textContent = 'Muat ulang';
+    tombol.onclick = () => { isi.textContent = 'Memuat daftar mapel…'; muat(); };
+    kotak.append(document.createElement('br'), tombol);
+    isi.append(kotak);
+  }
+
+  function gambar() {
+    $('sekolah').textContent = data.sekolah || '';
+    $('judul').textContent = data.judul || 'Daftar Ujian';
+    $('tahun').textContent = data.tahun ? 'Tahun Ajaran ' + data.tahun : '';
+    document.title = (data.judul || 'Daftar Ujian') + ' - ' + (data.sekolah || '');
+
+    const isi = $('isi');
+    isi.textContent = '';
+    const jenjang = [...new Set(data.mapel.map((m) => m.jenjang))];
+    if (!jenjang.length) {
+      const k = document.createElement('div');
+      k.className = 'pesan';
+      k.textContent = 'Belum ada mapel yang terdaftar.';
+      isi.append(k);
+      return;
+    }
+    if (terbuka === undefined && jenjang.length === 1) terbuka = jenjang[0];
+
+    jenjang.forEach((j, idx) => {
+      const daftar = data.mapel.filter((m) => m.jenjang === j);
+      const dibuka = daftar.filter((m) => m.status === 'buka').length;
+      const id = 'panel-' + idx;
+
+      const g = document.createElement('section');
+      g.className = 'grup w' + (idx % 3) + (terbuka === j ? ' open diam' : '');
+      g.dataset.j = j;
+
+      const kartu = document.createElement('button');
+      kartu.type = 'button';
+      kartu.className = 'kartu';
+      kartu.setAttribute('aria-expanded', String(terbuka === j));
+      kartu.setAttribute('aria-controls', id);
+
+      const h = document.createElement('h2');
+      h.textContent = j;
+      const sub = document.createElement('p');
+      sub.className = 'sub';
+      sub.textContent = daftar.length + ' mapel' + (dibuka ? ' · ' + dibuka + ' dibuka' : '');
+      const angka = document.createElement('span');
+      angka.className = 'angka';
+      angka.setAttribute('aria-hidden', 'true');
+      angka.textContent = (j.match(/\d+/) || [j.charAt(0)])[0];
+      const panah = document.createElement('span');
+      panah.className = 'panah';
+      panah.setAttribute('aria-hidden', 'true');
+      panah.innerHTML = PANAH;
+      kartu.append(h, sub, angka, panah);
+      kartu.onclick = () => toggle(j);
+
+      const panel = document.createElement('div');
+      panel.className = 'panel';
+      panel.id = id;
+      const dalam = document.createElement('div');
+      dalam.className = 'dalam';
+      const ul = document.createElement('ul');
+      ul.className = 'daftar';
+      daftar.forEach((m, i) => {
+        const li = buatItem(m);
+        li.style.setProperty('--i', i);
+        ul.append(li);
+      });
+      dalam.append(ul);
+      panel.append(dalam);
+
+      g.append(kartu, panel);
+      isi.append(g);
+    });
+    tick();
+  }
+
+  // Buka/tutup tanpa membangun ulang halaman, supaya animasinya jalan
+  function toggle(j) {
+    terbuka = terbuka === j ? null : j;
+    document.querySelectorAll('.grup').forEach((g) => {
+      g.classList.remove('diam');
+      const buka = g.dataset.j === terbuka;
+      g.classList.toggle('open', buka);
+      g.querySelector('.kartu').setAttribute('aria-expanded', String(buka));
+      if (buka) setTimeout(() => g.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 350);
+    });
+  }
+
+  function buatItem(m) {
+    const li = document.createElement('li');
+    li.className = 'item s-' + m.status;
+
+    const info = document.createElement('div');
+    const h = document.createElement('h3');
+    h.textContent = m.nama;
+    const cat = document.createElement('p');
+    cat.className = 'catatan';
+
+    let aksi;
+    if (m.status === 'buka') {
+      cat.textContent = m.tutupTeks ? 'Ditutup ' + m.tutupTeks : 'Sudah dibuka';
+      aksi = document.createElement('a');
+      aksi.className = 'btn';
+      aksi.href = m.link;
+      aksi.target = '_blank';
+      aksi.rel = 'noopener';
+      aksi.textContent = 'Mulai ujian';
+    } else if (m.status === 'belum') {
+      if (m.bukaMs) {
+        cat.dataset.buka = m.bukaMs;
+        cat.dataset.teks = m.bukaTeks;
+      } else {
+        cat.textContent = 'Jadwal belum diatur';
+      }
+      aksi = document.createElement('span');
+      aksi.className = 'btn belum';
+      aksi.textContent = 'Belum dibuka';
+    } else {
+      cat.textContent = 'Ujian sudah ditutup';
+      aksi = document.createElement('span');
+      aksi.className = 'btn tutup';
+      aksi.textContent = 'Ditutup';
+    }
+
+    info.append(h, cat);
+    li.append(info, aksi);
+    return li;
+  }
+
+  // Hitung mundur memakai jam server, bukan jam HP
+  function tick() {
+    if (!data) return;
+    const now = Date.now() + offset;
+    let sudah = false;
+    document.querySelectorAll('[data-buka]').forEach((el) => {
+      const sisa = Number(el.dataset.buka) - now;
+      if (sisa <= 0) {
+        el.textContent = 'Segera dibuka…';
+        sudah = true;
+      } else if (sisa < 3600000) {
+        const m = Math.floor(sisa / 60000);
+        const s = Math.floor((sisa % 60000) / 1000);
+        el.textContent = 'Dibuka dalam ' + m + ' mnt ' + String(s).padStart(2, '0') + ' dtk';
+      } else {
+        el.textContent = 'Dibuka ' + el.dataset.teks;
+      }
+    });
+    // Saat waktu buka tiba, muat ulang dengan jeda acak supaya server tidak diserbu bersamaan
+    if (sudah && !terjadwal) {
+      terjadwal = true;
+      setTimeout(muat, 500 + Math.random() * 4000);
+    }
+  }
+
+  setInterval(tick, 1000);
+  // Segarkan otomatis tiap ~1 menit (jeda acak) hanya saat halaman terlihat
+  setInterval(() => { if (!document.hidden) muat(); }, 60000 + Math.random() * 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - terakhirMuat > 30000) muat();
+  });
+
+  muat();
+</script>
+</body>
+</html>
